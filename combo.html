@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer + Staff</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#eee;height:100vh;display:flex;flex-direction:column}
+.top{padding:8px 14px;background:#7a1f2b;color:#fff;display:flex;gap:10px;align-items:center}select{padding:4px}
+.w{flex:1;display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:10px;padding:10px;min-height:0}
+.p{background:#fff;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-height:0}.p b{padding:8px 12px;background:#444;color:#fff}iframe{border:0;flex:1;width:100%}
+@media(max-width:800px){.w{grid-template-columns:1fr;grid-auto-rows:70vh}body{height:auto}}</style></head><body>
+<div class="top"><b>Customer (QR scan) + Staff confirm</b><span>Table <select id="t"></select></span></div>
+<div class="w"><div class="p"><b>📱 Customer</b><iframe id="c"></iframe></div><div class="p"><b>🧑‍🍳 Staff – confirm orders</b><iframe id="s"></iframe></div></div>
+<script>
+const t=document.getElementById('t');for(let i=1;i<=10;i++){const o=document.createElement('option');o.value=o.textContent=i;t.append(o)}
+const set=()=>document.getElementById('c').src='/?t='+t.value;t.onchange=set;set();document.getElementById('s').src='/staff'+location.hash;
+</script></body></html>

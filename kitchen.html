@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kitchen</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;background:#1c1c1c;color:#fff}h2{padding:14px 20px;margin:0;background:#7a1f2b}#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;padding:16px}
+.c{background:#2b2b2b;border-radius:12px;padding:14px;border-top:6px solid #e0a800}.c.preparing{border-color:#2d8cf0}.c h3{margin:0 0 8px;font-size:26px}button{border:0;border-radius:8px;padding:10px 14px;margin:8px 6px 0 0;font-size:16px}</style></head><body>
+<h2>Kitchen — confirmed orders</h2><div id="g"></div>
+<script>
+const key=location.hash.slice(1);let seen=new Set(),first=true;
+function beep(){try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=660;o.start();o.stop(c.currentTime+.3)}catch{}}
+new EventSource('/api/stream?key='+encodeURIComponent(key)).onmessage=e=>{const os=JSON.parse(e.data).orders.filter(o=>['confirmed','preparing'].includes(o.status));
+ if(!first&&os.some(o=>!seen.has(o.id)))beep();first=false;os.forEach(o=>seen.add(o.id));
+ const g=document.getElementById('g');g.textContent=os.length?'':'No active orders';
+ os.forEach(o=>{const d=document.createElement('div');d.className='c '+o.status;const h=document.createElement('h3');h.textContent='Table '+o.table+' · #'+o.id;d.append(h);
+  o.items.forEach(i=>{const p=document.createElement('div');p.textContent=i.qty+' × '+i.name;d.append(p)});
+  if(o.note){const n=document.createElement('i');n.textContent='Note: '+o.note;d.append(n)}
+  [['preparing','Preparing'],['ready','Ready']].forEach(([s,l])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>fetch('/api/status?key='+encodeURIComponent(key),{method:'POST',body:JSON.stringify({id:o.id,status:s})});d.append(b)});g.append(d)})};
+</script></body></html>
