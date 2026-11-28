@@ -1,0 +1,8 @@
+{"name":"My Restaurant","currency":"₹","items":[
+{"id":"m1","name":"Paneer Tikka","price":280,"cat":"Starters"},
+{"id":"m2","name":"Veg Spring Rolls","price":220,"cat":"Starters"},
+{"id":"m3","name":"Butter Chicken","price":420,"cat":"Mains"},
+{"id":"m4","name":"Dal Makhani","price":320,"cat":"Mains"},
+{"id":"m5","name":"Garlic Naan","price":70,"cat":"Mains"},
+{"id":"m6","name":"Gulab Jamun","price":150,"cat":"Desserts"},
+{"id":"m7","name":"Masala Chai","price":60,"cat":"Drinks"}]}
