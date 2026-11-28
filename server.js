@@ -8,7 +8,7 @@ const send=(r,c,o)=>{r.writeHead(c,{'Content-Type':'application/json'});r.end(JS
 const body=q=>new Promise(r=>{let d='';q.on('data',c=>{d+=c;if(d.length>1e5)q.destroy()});q.on('end',()=>{try{r(JSON.parse(d||'{}'))}catch{r({})}})});
 const view=()=>({orders:db.orders.filter(o=>!['served','cancelled'].includes(o.status)),calls:db.calls.filter(c=>!c.done)});
 const push=()=>{save();const m='data: '+JSON.stringify(view())+'\n\n';clients.forEach(c=>c.write(m))};
-const page=(r,f)=>{r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(fs.readFileSync(path.join(__dirname,'public',f)))};
+const page=(r,f)=>{const a=path.join(__dirname,'public',f),b=path.join(__dirname,f);r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(fs.readFileSync(fs.existsSync(a)?a:b))};
 const recent={};const limited=(t)=>{const n=Date.now();if(recent[t]&&n-recent[t]<5000)return true;recent[t]=n;return false};
 http.createServer(async(req,res)=>{
  const u=new URL(req.url,'http://x'),p=u.pathname;
