@@ -2,15 +2,29 @@
 const http=require('http'),fs=require('fs'),path=require('path');
 const PORT=process.env.PORT||3000,KEY=process.env.STAFF_KEY||'staff123',OWNER=process.env.OWNER_KEY||'owner123',UPI=process.env.UPI_ID||'';
 const DB=path.join(__dirname,'data.json'),menu=JSON.parse(fs.readFileSync(path.join(__dirname,'menu.json')));
-let db={orders:[],calls:[],next:1};try{db=JSON.parse(fs.readFileSync(DB))}catch{}
-const save=()=>{try{fs.writeFileSync(DB,JSON.stringify(db))}catch{}};const clients=new Set();
+let db={orders:[],calls:[],next:1};const clients=new Set();
+// Storage: Supabase (if SUPABASE_URL + SUPABASE_KEY set) else local data.json
+const SBU=(process.env.SUPABASE_URL||'').replace(/\/$/,''),SBK=process.env.SUPABASE_KEY||'',SB=!!(SBU&&SBK);
+const sbH=()=>{const h={apikey:SBK,'Content-Type':'application/json'};if(SBK.startsWith('eyJ'))h.Authorization='Bearer '+SBK;return h};
+async function load(){
+ if(!SB){try{db=JSON.parse(fs.readFileSync(DB))}catch{}return console.log('Storage: local file (data is lost on Render restart)')}
+ try{const r=await fetch(SBU+'/rest/v1/kv?key=eq.db&select=value',{headers:sbH()});const j=await r.json();
+  if(Array.isArray(j)){if(j[0])db=j[0].value;console.log('Storage: Supabase OK, orders loaded: '+db.orders.length)}else console.log('Storage: Supabase ERROR',JSON.stringify(j))}
+ catch(e){console.log('Storage: Supabase load failed',e.message)}}
+let timer=null,dirty=false;
+async function flush(){timer=null;if(!dirty)return;dirty=false;
+ try{const r=await fetch(SBU+'/rest/v1/kv?on_conflict=key',{method:'POST',headers:{...sbH(),Prefer:'resolution=merge-duplicates'},body:JSON.stringify({key:'db',value:db})});
+  if(!r.ok){console.log('Save failed',r.status,await r.text());dirty=true;timer=setTimeout(flush,5000)}}
+ catch(e){console.log('Save failed',e.message);dirty=true;timer=setTimeout(flush,5000)}}
+const save=()=>{if(!SB){try{fs.writeFileSync(DB,JSON.stringify(db))}catch{}return}dirty=true;if(!timer)timer=setTimeout(flush,500)};
+process.on('SIGTERM',async()=>{if(SB)await flush();process.exit(0)});
 const send=(r,c,o)=>{r.writeHead(c,{'Content-Type':'application/json'});r.end(JSON.stringify(o))};
 const body=q=>new Promise(r=>{let d='';q.on('data',c=>{d+=c;if(d.length>1e5)q.destroy()});q.on('end',()=>{try{r(JSON.parse(d||'{}'))}catch{r({})}})});
 const view=()=>({orders:db.orders.filter(o=>!['served','cancelled'].includes(o.status)),calls:db.calls.filter(c=>!c.done)});
 const push=()=>{save();const m='data: '+JSON.stringify(view())+'\n\n';clients.forEach(c=>c.write(m))};
 const page=(r,f)=>{const a=path.join(__dirname,'public',f),b=path.join(__dirname,f);r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(fs.readFileSync(fs.existsSync(a)?a:b))};
 const recent={};const limited=t=>{const n=Date.now();if(recent[t]&&n-recent[t]<5000)return true;recent[t]=n;return false};
-http.createServer(async(req,res)=>{
+const server=http.createServer(async(req,res)=>{
  const u=new URL(req.url,'http://x'),p=u.pathname,k=u.searchParams.get('key');
  if(p==='/')return page(res,'customer.html');
  if(p==='/staff')return page(res,'staff.html');
@@ -55,4 +69,5 @@ http.createServer(async(req,res)=>{
  if(p==='/api/markpaid'&&req.method==='POST'){const b=await body(req),o=db.orders.find(x=>x.id===b.id);if(!o)return send(res,404,{});o.paid=true;o.paidAt=Date.now();push();return send(res,200,o)}
  if(p==='/api/call/done'&&req.method==='POST'){const b=await body(req),c=db.calls.find(x=>x.id===b.id);if(c)c.done=true;push();return send(res,200,{ok:1})}
  res.writeHead(404);res.end('Not found');
-}).listen(PORT,()=>console.log(`Customer: /?t=1  Staff: /staff#${KEY}  Kitchen: /kitchen#${KEY}  Owner: /owner#${OWNER}  UPI: ${UPI||'(not set)'}`));
+});
+load().then(()=>server.listen(PORT,()=>console.log(`Customer: /?t=1  Staff: /staff#${KEY}  Kitchen: /kitchen#${KEY}  Owner: /owner#${OWNER}  UPI: ${UPI||'(not set)'}`)));
