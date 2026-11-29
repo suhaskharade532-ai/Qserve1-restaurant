@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;background:#f3f3f3;color:#222}h2{margin:0;padding:14px 18px;background:#7a1f2b;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+select,a.x{padding:6px 10px;border-radius:6px;border:0;font-size:14px}a.x{background:#fff;color:#7a1f2b;text-decoration:none}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:16px}.k div{background:#fff;border-radius:10px;padding:14px}.k b{display:block;font-size:24px;margin-top:4px}
+section{background:#fff;margin:0 16px 16px;border-radius:10px;padding:6px 14px 12px;overflow:auto}h4{margin:10px 0 6px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #eee}</style></head><body>
+<h2><span>📊 Owner dashboard</span><span><select id="r"><option value="today">Today</option><option value="week">Last 7 days</option><option value="all">All time</option></select> <a class="x" id="ex" href="#">⬇ Export CSV</a></span></h2>
+<div class="k" id="k"></div><section><h4>Top dishes</h4><table id="it"></table></section><section><h4>By table</h4><table id="tb"></table></section><section><h4>Recent orders</h4><table id="rc"></table></section>
+<script>
+const key=location.hash.slice(1),$=i=>document.getElementById(i);
+const since=()=>{const r=$('r').value,d=new Date();if(r==='all')return 0;d.setHours(0,0,0,0);return r==='week'?d.getTime()-6*864e5:d.getTime()};
+$('ex').href='/api/export?key='+encodeURIComponent(key);
+function tbl(id,head,rows){const t=$(id);t.textContent='';const h=t.insertRow();head.forEach(x=>{const c=document.createElement('th');c.textContent=x;h.append(c)});
+ if(!rows.length){const r=t.insertRow();r.insertCell().textContent='No data yet'}rows.forEach(r=>{const tr=t.insertRow();r.forEach(x=>tr.insertCell().textContent=x)})}
+async function load(){const r=await fetch('/api/stats?key='+encodeURIComponent(key)+'&since='+since());if(!r.ok){$('k').textContent='Wrong owner key in link (#key)';return}const s=await r.json();
+ const k=$('k');k.textContent='';[['Sales (paid)','₹'+s.sales],['Unpaid','₹'+s.unpaid],['Orders',s.orders],['Avg order','₹'+(s.orders?Math.round((s.sales+s.unpaid)/s.orders):0)],['Cancelled',s.cancelled],['Waiter calls',s.calls]].forEach(([a,b])=>{const d=document.createElement('div');d.textContent=a;const e=document.createElement('b');e.textContent=b;d.append(e);k.append(d)});
+ tbl('it',['Dish','Qty','Revenue'],s.items.map(i=>[i.name,i.qty,'₹'+i.rev]));tbl('tb',['Table','Orders','Total'],s.tables.map(t=>['Table '+t.table,t.orders,'₹'+t.total]));
+ tbl('rc',['#','Time','Table','Items','Total','Paid','Status'],s.recent.map(o=>[o.id,new Date(o.time).toLocaleString(),o.table,o.items,'₹'+o.total,o.paid?'Yes':'No',o.status]))}
+$('r').onchange=load;load();setInterval(load,10000);
+</script></body></html>

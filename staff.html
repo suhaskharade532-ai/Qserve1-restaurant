@@ -1,13 +1,15 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Staff</title>
 <style>body{font-family:system-ui,sans-serif;margin:0;background:#f3f3f3}h2{margin:0;padding:14px 18px;background:#7a1f2b;color:#fff}h4{margin:16px 16px 6px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;padding:0 16px}
-.c{background:#fff;border-radius:10px;padding:12px;border-left:6px solid #e0a800}.c.call{border-color:#d00;background:#fff0f0}.c.ready{border-color:#2fb344}.c.prog{border-color:#2d8cf0}button{border:0;border-radius:8px;padding:9px 13px;margin:8px 6px 0 0;font-size:15px;background:#7a1f2b;color:#fff}button.x{background:#888}</style></head><body>
+.c{background:#fff;border-radius:10px;padding:12px;border-left:6px solid #e0a800}.c.call{border-color:#d00;background:#fff0f0}.c.ready{border-color:#2fb344}.c.prog{border-color:#2d8cf0}button{border:0;border-radius:8px;padding:9px 13px;margin:8px 6px 0 0;font-size:15px;background:#7a1f2b;color:#fff}button.x{background:#888}button.pd{background:#2fb344}.warn{color:#b35c00;font-weight:600}</style></head><body>
 <h2>Staff dashboard</h2><h4>🔔 Waiter calls</h4><div class="g" id="c"></div><h4>🆕 New orders — confirm</h4><div class="g" id="n"></div><h4>🍽️ Ready to serve</h4><div class="g" id="r"></div><h4>In kitchen</h4><div class="g" id="p"></div>
 <script>
 const key=location.hash.slice(1),seen=new Set();let first=true;const q=s=>document.getElementById(s);
 const post=(u,b)=>fetch(u+'?key='+encodeURIComponent(key),{method:'POST',body:JSON.stringify(b)});
 function beep(){try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.3)}catch{}}
 const el=(t,x)=>{const e=document.createElement(t);e.textContent=x||'';return e};
-function card(cls,title,o,btns){const d=el('div');d.className='c '+cls;d.append(el('b','Table '+o.table+title));if(o.items){o.items.forEach(i=>d.append(el('div',i.qty+' × '+i.name)));d.append(el('div',(o.paid?'PAID':'Not paid')+' · ₹'+o.total));if(o.note)d.append(el('i','Note: '+o.note))}
+function card(cls,title,o,btns){const d=el('div');d.className='c '+cls;d.append(el('b','Table '+o.table+title));
+ if(o.items){o.items.forEach(i=>d.append(el('div',i.qty+' × '+i.name)));const pm=el('div',(o.paid?'✅ PAID':o.claimed?'⚠ Customer says paid — check your UPI app':'Not paid')+' · ₹'+o.total);if(o.claimed&&!o.paid)pm.className='warn';d.append(pm);if(o.note)d.append(el('i','Note: '+o.note));
+  if(!o.paid){const b=el('button','Mark paid');b.className='pd';b.onclick=()=>post('/api/markpaid',{id:o.id});d.append(b)}}
  btns.forEach(([l,f,c])=>{const b=el('button',l);if(c)b.className=c;b.onclick=f;d.append(b)});return d}
 new EventSource('/api/stream?key='+encodeURIComponent(key)).onmessage=e=>{const {orders,calls}=JSON.parse(e.data);
  const ids=[...orders.filter(o=>o.status==='placed').map(o=>'o'+o.id),...calls.map(c=>'c'+c.id)];if(!first&&ids.some(i=>!seen.has(i)))beep();first=false;ids.forEach(i=>seen.add(i));
